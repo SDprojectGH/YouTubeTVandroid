@@ -9,10 +9,24 @@ android {
         applicationId 'ir.starlights.youtubetv'
         minSdk 26
         targetSdk 32
-        versionCode 1
-        versionName '0.1'
+        versionCode (project.findProperty('releaseCode') ?: '1').toInteger()
+        versionName (project.findProperty('releaseName') ?: '0.1')
         buildConfigField 'String', 'OAUTH_ID', groovy.json.JsonOutput.toJson(props.getProperty('youtube.clientId',''))
         buildConfigField 'String', 'OAUTH_SECRET', groovy.json.JsonOutput.toJson(props.getProperty('youtube.clientSecret',''))
+    }
+    signingConfigs {
+        release {
+            def keyFile = System.getenv('ANDROID_KEYSTORE_PATH')
+            if (keyFile) {
+                storeFile file(keyFile)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.release }
     }
     buildFeatures { buildConfig true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
