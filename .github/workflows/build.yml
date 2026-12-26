@@ -1,7 +1,12 @@
-name: Build Android TV APK
-on: [push, workflow_dispatch]
+name: Build and release Android TV APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,14 +18,34 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Configure OAuth
+      - name: Configure signing and OAuth
         env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
         run: |
+          set -eu
+          test -n "$KEYSTORE_B64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
           printf 'youtube.clientId=%s\nyoutube.clientSecret=%s\n' "$YT_CLIENT_ID" "$YT_CLIENT_SECRET" >> local.properties
-      - run: gradle :app:assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: YouTubeTV-debug
-          path: app/build/outputs/apk/debug/*.apk
+      - name: Build signed APK
+        run: gradle :app:assembleRelease -PreleaseCode=$((GITHUB_RUN_NUMBER+1)) -PreleaseName=1.0.$GITHUB_RUN_NUMBER
+      - name: Verify signature
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/release/app-release.apk YouTubeTV.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.$GITHUB_RUN_NUMBER" YouTubeTV.apk --target "$GITHUB_SHA" --title "YouTube TV 1.0.$GITHUB_RUN_NUMBER" --notes "Signed Android TV release. Install YouTubeTV.apk."
