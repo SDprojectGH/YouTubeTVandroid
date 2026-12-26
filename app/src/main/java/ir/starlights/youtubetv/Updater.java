@@ -19,15 +19,7 @@ public class Updater {
     private File apk;
     public Updater(MainActivity a){this.a=a;}
     public void check(){
-        EditText token=new EditText(a);
-        token.setSingleLine(true); token.setInputType(129);
-        token.setHint("GitHub fine-grained token (Contents: read)");
-        new AlertDialog.Builder(a).setTitle("Check for updates")
-          .setMessage("This repository is private. Enter a GitHub token with read-only access to this repository. It is not saved.")
-          .setView(token).setNegativeButton("Cancel",null)
-          .setPositiveButton("Check",(d,w)->{
-              String t=token.getText().toString().trim();
-              if(t.isEmpty()){a.toast("Token required");return;}
+        final String t="";
               ProgressDialog p=new ProgressDialog(a);p.setMessage("Checking GitHub…");p.setCancelable(false);p.show();
               new Thread(()->{
                 try{
@@ -46,7 +38,6 @@ public class Updater {
                     .setPositiveButton("Update",(dd,ww)->download(url,t,code)).show();});
                 }catch(Exception e){a.runOnUiThread(()->{p.dismiss();a.toast("Update check failed: "+e.getMessage());});}
               }).start();
-          }).show();
     }
     private static HttpURLConnection connect(String url,String token,String accept)throws Exception{
         URL u=new URL(url);
