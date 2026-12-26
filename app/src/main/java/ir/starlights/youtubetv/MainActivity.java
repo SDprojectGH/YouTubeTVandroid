@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
         root.addView(label(name.isEmpty()?"Not signed in":"Signed in: "+name,18));
         root.addView(button(name.isEmpty()?"Sign in with Google":"Sign out",()->{if(name.isEmpty()) login(); else {authGeneration++; prefs.edit().clear().apply(); home();}}));
         root.addView(button("Send video from phone (QR)",()->pair()));
+        root.addView(button("Check for updates",()->new Updater(this).check()));
         root.addView(button("Enter YouTube link",()->{
             EditText e=new EditText(this); e.setSingleLine(); e.setHint("YouTube URL");
             new AlertDialog.Builder(this).setTitle("Video link").setView(e).setPositiveButton("Play",(d,w)->open(e.getText().toString())).setNegativeButton("Cancel",null).show();
