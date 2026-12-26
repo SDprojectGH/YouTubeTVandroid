@@ -68,12 +68,20 @@ public class MainActivity extends Activity {
         String v=id(link); if(v.isEmpty()){toast("Invalid YouTube link"); return;}
         stopPair(); video=v; base(); root.setPadding(0,0,0,0);
         web=new WebView(this); root.addView(web,new LinearLayout.LayoutParams(-1,-1));
-        WebSettings s=web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebChromeClient(new WebChromeClient());
+        WebSettings s=web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setMediaPlaybackRequiresUserGesture(false);
+        android.webkit.CookieManager.getInstance().setAcceptCookie(true);
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(ConsoleMessage m) {
+                if (m.message().startsWith("YouTube player error: "))
+                    toast(m.message());
+                return super.onConsoleMessage(m);
+            }
+        });
         web.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return r.isForMainFrame();}
         });
-        String html="<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body,#p{margin:0;width:100%;height:100%;background:black;overflow:hidden}</style></head><body><div id='p'></div><div id='err' style='display:none;position:absolute;top:0;left:0;background:#222;color:white;padding:16px;font:20px sans-serif;pointer-events:none'></div><script>var p;function onYouTubeIframeAPIReady(){p=new YT.Player('p',{videoId:'"+v+"',playerVars:{autoplay:1,controls:1,playsinline:1,origin:'https://ir.starlights.youtubetv'},events:{onError:function(e){document.getElementById('err').textContent='Playback error: '+e.data+' — Back to return';document.getElementById('err').style.display='block';}}})}function cmd(c){if(!p||!p.getPlayerState)return;var t=p.getCurrentTime();if(c==0){if(p.getPlayerState()==1)p.pauseVideo();else p.playVideo()}else p.seekTo(Math.max(0,t+c),true)};</script><script src='https://www.youtube.com/iframe_api'></script></body></html>";
+        String html="<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><style>html,body,#p{margin:0;width:100%;height:100%;background:black;overflow:hidden}</style></head><body><div id='p'></div><script>var p;function onYouTubeIframeAPIReady(){p=new YT.Player('p',{videoId:'"+v+"',playerVars:{autoplay:1,controls:1,playsinline:1,origin:'https://ir.starlights.youtubetv'},events:{onError:function(e){console.log('YouTube player error: '+e.data);}}})}function cmd(c){if(!p||!p.getPlayerState)return;var t=p.getCurrentTime();if(c==0){if(p.getPlayerState()==1)p.pauseVideo();else p.playVideo()}else p.seekTo(Math.max(0,t+c),true)};</script><script src='https://www.youtube.com/iframe_api'></script></body></html>";
         web.loadDataWithBaseURL("https://ir.starlights.youtubetv/",html,"text/html","UTF-8",null);
     }
     public boolean dispatchKeyEvent(KeyEvent e){
