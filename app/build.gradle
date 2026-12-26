@@ -9,8 +9,8 @@ android {
         applicationId 'ir.starlights.youtubetv'
         minSdk 26
         targetSdk 32
-        versionCode (project.findProperty('releaseCode') ?: '1').toInteger()
-        versionName (project.findProperty('releaseName') ?: '0.1')
+        versionCode = (project.findProperty('releaseCode') ?: '1').toInteger()
+        versionName = (project.findProperty('releaseName') ?: '0.1').toString()
         buildConfigField 'String', 'OAUTH_ID', groovy.json.JsonOutput.toJson(props.getProperty('youtube.clientId',''))
         buildConfigField 'String', 'OAUTH_SECRET', groovy.json.JsonOutput.toJson(props.getProperty('youtube.clientSecret',''))
     }
