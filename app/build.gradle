@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+def props = new Properties()
+def local = rootProject.file('local.properties')
+if (local.exists()) local.withInputStream { props.load(it) }
+android {
+    namespace 'ir.starlights.youtubetv'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'ir.starlights.youtubetv'
+        minSdk 26
+        targetSdk 32
+        versionCode 1
+        versionName '0.1'
+        buildConfigField 'String', 'OAUTH_ID', groovy.json.JsonOutput.toJson(props.getProperty('youtube.clientId',''))
+        buildConfigField 'String', 'OAUTH_SECRET', groovy.json.JsonOutput.toJson(props.getProperty('youtube.clientSecret',''))
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.zxing:core:3.5.3' }
